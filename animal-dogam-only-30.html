@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>동물도감 30</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; background:#f8fafc; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(15,23,42,.12); }
+    .modal-open { overflow:hidden; }
+    .badge { display:inline-flex; align-items:center; gap:.25rem; border-radius:999px; padding:.25rem .6rem; font-size:.75rem; font-weight:800; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+      <div>
+        <p class="text-emerald-300 font-bold text-sm">초등 3학년 과학 · 동물의 생활</p>
+        <h1 class="text-3xl md:text-4xl font-black mt-1">🐾 동물도감 30</h1>
+        <p class="text-slate-300 mt-2">동물의 생김새, 사는 곳, 움직임을 관찰해 봐요.</p>
+      </div>
+      <div class="bg-white/10 border border-white/15 rounded-2xl px-4 py-3 text-sm">
+        <strong>활동 안내</strong><br />카드를 누르면 자세한 설명이 나와요.
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8">
+    <section class="bg-emerald-50 border border-emerald-200 rounded-3xl p-5 mb-8">
+      <h2 class="font-black text-emerald-900 text-xl">관찰 미션</h2>
+      <p class="text-emerald-800 mt-1">각 동물의 <strong>사는 곳</strong>, <strong>날개</strong>, <strong>더듬이</strong>, <strong>다리</strong>, <strong>지느러미</strong>를 살펴보세요.</p>
+    </section>
+
+    <div id="animal-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6"></div>
+  </main>
+
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="overlay" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
+    <article class="relative bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+      <button id="close" class="absolute top-4 right-4 z-10 bg-black/60 hover:bg-black/80 text-white rounded-full w-10 h-10 font-black">×</button>
+      <div class="relative h-72 bg-slate-100 rounded-t-3xl overflow-hidden">
+        <img id="modal-img" class="w-full h-full object-cover" alt="동물 사진" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+        <div class="absolute bottom-0 left-0 p-6 text-white">
+          <div id="modal-category" class="mb-2"></div>
+          <h2 id="modal-name" class="text-4xl font-black"></h2>
+        </div>
+      </div>
+      <div class="p-6 md:p-8 space-y-5">
+        <section class="bg-blue-50 border-l-4 border-blue-400 rounded-2xl p-5">
+          <h3 class="font-black text-blue-900 text-lg">👁️ 생김새</h3>
+          <p id="modal-appearance" class="mt-2 leading-relaxed"></p>
+        </section>
+        <section class="bg-green-50 border-l-4 border-green-400 rounded-2xl p-5">
+          <h3 class="font-black text-green-900 text-lg">🏡 사는 곳과 움직임</h3>
+          <p id="modal-life" class="mt-2 leading-relaxed"></p>
+        </section>
+        <section class="bg-amber-50 border-l-4 border-amber-400 rounded-2xl p-5">
+          <h3 class="font-black text-amber-900 text-lg">🔎 관찰 포인트</h3>
+          <div id="modal-tags" class="mt-3 flex flex-wrap gap-2"></div>
+        </section>
+      </div>
+    </article>
+  </div>
+
+  <script>
+    const animals = [
+      {name:'나비', category:'땅·하늘', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Butterfly_macro_shot.jpg/640px-Butterfly_macro_shot.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Butterfly_macro_shot.jpg?width=640'], appearance:'큰 날개와 더듬이, 가느다란 다리가 있어요.', life:'풀밭이나 꽃밭에서 날개로 날아다니며 꿀을 먹어요.', tags:['날개 있음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'토끼', category:'땅', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Oryctolagus_cuniculus_Tasmania_2.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/European_Rabbit,_Białowieża_Forest.jpg?width=640'], appearance:'긴 귀와 부드러운 털, 튼튼한 뒷다리가 있어요.', life:'숲이나 들판에서 뛰어다니며 풀을 먹어요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'달팽이', category:'땅', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Common_snail.jpg/640px-Common_snail.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Common_snail.jpg?width=640'], appearance:'등에 단단한 껍데기가 있고 더듬이가 있어요.', life:'축축한 흙이나 그늘에서 천천히 기어 다녀요.', tags:['날개 없음','더듬이 있음','다리 없음','지느러미 없음']},
+      {name:'뱀', category:'땅', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Grass_snake_%28Natrix_natrix%29_Pieniny.jpg/640px-Grass_snake_%28Natrix_natrix%29_Pieniny.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Grass_snake_(Natrix_natrix)_Pieniny.jpg?width=640'], appearance:'다리가 없고 길쭉한 몸이 비늘로 덮여 있어요.', life:'풀숲이나 산에서 몸을 구부리며 기어가요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 없음']},
+      {name:'사마귀', category:'땅', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Mantis_religiosa_portrait_(1).jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Mantis_religiosa.jpg?width=640'], appearance:'낫처럼 생긴 앞다리와 더듬이, 날개가 있어요.', life:'풀밭이나 나뭇잎 위에서 먹이를 기다려요.', tags:['날개 있음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'꿀벌', category:'땅·하늘', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Bee_on_Geraldton_Wax_Flower.JPG/640px-Bee_on_Geraldton_Wax_Flower.JPG','https://commons.wikimedia.org/wiki/Special:FilePath/Bee_on_Geraldton_Wax_Flower.JPG?width=640'], appearance:'투명한 날개와 더듬이, 다리의 털이 보여요.', life:'꽃이 많은 곳에서 날아다니며 꿀과 꽃가루를 모아요.', tags:['날개 있음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'무당벌레', category:'땅·하늘', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Asian_lady_beetle-%28Harmonia-axyridis%29.jpg/640px-Asian_lady_beetle-%28Harmonia-axyridis%29.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Asian_lady_beetle-(Harmonia-axyridis).jpg?width=640'], appearance:'둥근 몸, 단단한 겉날개, 점무늬가 있어요.', life:'풀밭이나 식물의 잎 위에서 기어 다니거나 날아요.', tags:['날개 있음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'직박구리', category:'하늘', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Brown-eared_Bulbul_01.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Hypsipetes_amaurotis_-_Tokyo,_Japan.jpg?width=640'], appearance:'깃털, 날개, 뾰족한 부리가 있어요.', life:'공원이나 야산의 나무 위에서 날아다녀요.', tags:['날개 있음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'개미', category:'땅', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Meat_eater_ant_feeding_on_honey02.jpg/640px-Meat_eater_ant_feeding_on_honey02.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Meat_eater_ant_feeding_on_honey02.jpg?width=640'], appearance:'여섯 개의 다리와 더듬이가 있어요.', life:'땅 위나 흙 속에서 무리 지어 생활해요.', tags:['날개 없음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'땅강아지', category:'땅속', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Gryllotalpa_gryllotalpa_1.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Mole_cricket.jpg?width=640'], appearance:'삽처럼 넓적한 앞다리와 더듬이가 있어요.', life:'논밭이나 축축한 흙 속에서 땅을 파며 살아요.', tags:['날개 있음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'두더지', category:'땅속', img:['https://commons.wikimedia.org/wiki/Special:FilePath/European_mole.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Talpa_europaea_MHNT.jpg?width=640'], appearance:'넓적한 앞발과 강한 발톱, 털이 있어요.', life:'깜깜한 땅속에서 굴을 파며 생활해요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'붕어', category:'물', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/CarassiusCarassius8.JPG/640px-CarassiusCarassius8.JPG','https://commons.wikimedia.org/wiki/Special:FilePath/CarassiusCarassius8.JPG?width=640'], appearance:'비늘, 지느러미, 아가미가 있어요.', life:'강이나 연못에서 지느러미로 헤엄쳐요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 있음']},
+      {name:'미꾸라지', category:'물', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Misgurnus_anguillicaudatus.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Weather_loach.jpg?width=640'], appearance:'길쭉하고 미끄러운 몸, 입 주변 수염이 있어요.', life:'얕은 냇가나 진흙 속에 숨어 살아요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 있음']},
+      {name:'물방개', category:'물', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Cybister_lateralimarginalis_01.JPG?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Dytiscus_marginalis_male-female.jpg?width=640'], appearance:'단단한 몸과 다리, 더듬이가 있어요.', life:'연못이나 웅덩이에서 뒷다리로 헤엄쳐요.', tags:['날개 있음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'개구리', category:'물·땅', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Dark-spotted_Frog_%28Pelophylax_nigromaculatus%29.jpg/640px-Dark-spotted_Frog_%28Pelophylax_nigromaculatus%29.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Dark-spotted_Frog_(Pelophylax_nigromaculatus).jpg?width=640'], appearance:'튼튼한 뒷다리와 축축한 피부, 물갈퀴가 있어요.', life:'연못과 물가에서 뛰거나 헤엄쳐요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'수달', category:'물·땅', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Fischotter_Lutra_lutra1.jpg/640px-Fischotter_Lutra_lutra1.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Fischotter_Lutra_lutra1.jpg?width=640'], appearance:'물갈퀴가 있는 발과 빽빽한 털이 있어요.', life:'강가나 호숫가에서 헤엄치며 먹이를 찾아요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'돌고래', category:'바다', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Tursiops_truncatus_01.jpg/640px-Tursiops_truncatus_01.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Tursiops_truncatus_01.jpg?width=640'], appearance:'매끈한 몸, 지느러미, 꼬리지느러미가 있어요.', life:'바다에서 무리 지어 헤엄치며 살아요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 있음']},
+      {name:'오징어', category:'바다', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Loligo_vulgaris.jpg/640px-Loligo_vulgaris.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Loligo_vulgaris.jpg?width=640'], appearance:'긴 팔과 빨판, 부드러운 몸이 있어요.', life:'바다에서 물을 뿜어 빠르게 움직여요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 없음']},
+      {name:'꽃게', category:'바다', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Portunus_trituberculatus.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Portunus_trituberculatus_korea.jpg?width=640'], appearance:'단단한 등딱지와 집게발, 여러 다리가 있어요.', life:'바닷가나 모래 바닥에서 옆으로 걸어요.', tags:['날개 없음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'가오리', category:'바다', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Dasyatis_pastinaca.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Stingray.jpg?width=640'], appearance:'납작한 몸과 넓은 가슴지느러미가 있어요.', life:'바다 바닥 가까이에서 지느러미를 움직이며 헤엄쳐요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 있음']},
+      {name:'바다거북', category:'바다', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Hawaii_turtle_2.JPG/640px-Hawaii_turtle_2.JPG','https://commons.wikimedia.org/wiki/Special:FilePath/Hawaii_turtle_2.JPG?width=640'], appearance:'단단한 등딱지와 넓은 앞다리가 있어요.', life:'바다에서 앞다리를 노처럼 움직이며 헤엄쳐요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'해마', category:'바다', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Hippocampus_hippocampus_%28on_Ascophyllum_nodosum%29.jpg/640px-Hippocampus_hippocampus_%28on_Ascophyllum_nodosum%29.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg?width=640'], appearance:'말처럼 생긴 머리, 말린 꼬리, 작은 지느러미가 있어요.', life:'바닷속 해초 주변에서 천천히 헤엄쳐요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 있음']},
+      {name:'북극곰', category:'극지방', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Polarb%C3%A4r_12_2004-11-17.jpg/640px-Polarb%C3%A4r_12_2004-11-17.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Polarbär_12_2004-11-17.jpg?width=640'], appearance:'하얀 털과 넓은 발, 두꺼운 지방층이 있어요.', life:'얼음이 많은 북극에서 걷고 헤엄쳐요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'하프물범', category:'극지방', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Harp_seal_pup.jpg/640px-Harp_seal_pup.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Harp_seal_pup.jpg?width=640'], appearance:'매끈한 몸과 지느러미 모양의 발이 있어요.', life:'북극 바다와 빙하 위에서 생활해요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 있음']},
+      {name:'순록', category:'극지방', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Reindeer_in_Lapland.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Rangifer_tarandus.jpg?width=640'], appearance:'큰 뿔과 넓은 발굽, 털이 있어요.', life:'눈 덮인 추운 지역에서 걸어 다녀요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'낙타', category:'사막', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/07._Camel_Profile%2C_near_Silverton%2C_NSW%2C_07.07.2007.jpg/640px-07._Camel_Profile%2C_near_Silverton%2C_NSW%2C_07.07.2007.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/07._Camel_Profile,_near_Silverton,_NSW,_07.07.2007.jpg?width=640'], appearance:'등의 혹, 긴 속눈썹, 두꺼운 발바닥이 있어요.', life:'뜨겁고 모래가 많은 사막에서 걸어 다녀요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'사막전갈', category:'사막', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Scorpion_in_the_Negev.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Scorpion.jpg?width=640'], appearance:'집게발과 꼬리 끝 독침, 단단한 몸이 있어요.', life:'사막의 모래나 바위 밑에서 숨어 살아요.', tags:['날개 없음','더듬이 있음','다리 있음','지느러미 없음']},
+      {name:'사막여우', category:'사막', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Fennec_Fox.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Fennec_fox.jpg?width=640'], appearance:'큰 귀와 털 많은 발바닥이 있어요.', life:'뜨겁고 건조한 사막에서 생활해요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'이집트땅거북', category:'사막', img:['https://commons.wikimedia.org/wiki/Special:FilePath/Testudo_kleinmanni_1.jpg?width=640','https://commons.wikimedia.org/wiki/Special:FilePath/Egyptian_tortoise.jpg?width=640'], appearance:'돔 모양의 등딱지와 짧은 다리가 있어요.', life:'사막이나 건조한 초원에서 천천히 걸어요.', tags:['날개 없음','더듬이 없음','다리 있음','지느러미 없음']},
+      {name:'지렁이', category:'땅속', img:['https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Regenwurm1.jpg/640px-Regenwurm1.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Regenwurm1.jpg?width=640'], appearance:'다리가 없고 마디가 많은 길쭉한 몸이에요.', life:'축축한 흙 속에서 몸을 늘였다 줄이며 기어가요.', tags:['날개 없음','더듬이 없음','다리 없음','지느러미 없음']}
+    ];
+
+    const fallbackSvg = name => `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-size="42" font-family="Arial" fill="#334155">${name}</text><text x="50%" y="60%" dominant-baseline="middle" text-anchor="middle" font-size="24" font-family="Arial" fill="#64748b">이미지를 불러오지 못했어요</text></svg>`)}`;
+
+    function setRobustImage(imgEl, animal){
+      let i = 0;
+      imgEl.onerror = () => {
+        i++;
+        if (i < animal.img.length) imgEl.src = animal.img[i];
+        else { imgEl.onerror = null; imgEl.src = fallbackSvg(animal.name); }
+      };
+      imgEl.src = animal.img[0];
+    }
+
+    function badgeClass(category){
+      if(category.includes('바다')) return 'bg-sky-100 text-sky-800';
+      if(category.includes('물')) return 'bg-blue-100 text-blue-800';
+      if(category.includes('사막')) return 'bg-amber-100 text-amber-800';
+      if(category.includes('극')) return 'bg-cyan-100 text-cyan-800';
+      return 'bg-emerald-100 text-emerald-800';
+    }
+
+    const grid = document.getElementById('animal-grid');
+    animals.forEach((animal, index) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card text-left bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all';
+      card.innerHTML = `
+        <div class="h-40 bg-slate-100 overflow-hidden"><img class="animal-img w-full h-full object-cover" alt="${animal.name} 사진"></div>
+        <div class="p-4">
+          <span class="badge ${badgeClass(animal.category)}">${animal.category}</span>
+          <h3 class="mt-3 font-black text-xl">${index+1}. ${animal.name}</h3>
+          <p class="text-sm text-slate-600 mt-2 line-clamp-2">${animal.appearance}</p>
+        </div>`;
+      setRobustImage(card.querySelector('img'), animal);
+      card.addEventListener('click', () => openModal(animal));
+      grid.appendChild(card);
+    });
+
+    const modal = document.getElementById('modal');
+    const modalImg = document.getElementById('modal-img');
+    function openModal(animal){
+      document.getElementById('modal-name').textContent = animal.name;
+      document.getElementById('modal-category').innerHTML = `<span class="badge ${badgeClass(animal.category)}">${animal.category}</span>`;
+      document.getElementById('modal-appearance').textContent = animal.appearance;
+      document.getElementById('modal-life').textContent = animal.life;
+      const tagBox = document.getElementById('modal-tags');
+      tagBox.innerHTML = animal.tags.map(t => `<span class="badge bg-slate-100 text-slate-700">${t}</span>`).join('');
+      setRobustImage(modalImg, animal);
+      modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.classList.add('modal-open');
+    }
+    function closeModal(){ modal.classList.add('hidden'); modal.classList.remove('flex'); document.body.classList.remove('modal-open'); }
+    document.getElementById('close').addEventListener('click', closeModal);
+    document.getElementById('overlay').addEventListener('click', closeModal);
+    document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+  </script>
+</body>
+</html>
